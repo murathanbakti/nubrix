@@ -21,7 +21,8 @@
   <a href="#features">Features</a> ·
   <a href="#privacy-and-security">Privacy</a> ·
   <a href="#documentation">Docs</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="#building-and-contributing">Contributing</a>
 </p>
 
 <p align="center">
@@ -37,15 +38,20 @@
   <sub>Images are rendered mockups with sample data. See <a href="docs/images/README.md">docs/images</a>.</sub>
 </p>
 
-## What's new in 0.4.0
+## Approve Claude Code from the notch
 
-- **Controls tab.** A new tab next to Home, like Control Center on an iPhone: one-click Wi-Fi, Bluetooth, sound, microphone and mirroring switches, volume, brightness and keyboard light sliders, and lists to join Wi-Fi networks, connect Bluetooth devices (with each battery: L, R and Case), pick where sound plays and records, and eject drives. See [Controls](#controls).
-- **Screen sharing alert.** A one-line alert beside the notch when another app shares or records your screen or it is mirrored, and a Hide notch button in the Controls tab.
-- **AirPlay mirroring.** Nubrix no longer gets in the way while macOS sets up AirPlay or other display changes.
-- **Smaller alerts.** Notifications, device batteries and everyday alerts show as one line beside the notch; the big drop-down cards are gone.
-- **Brightness fixes.** Brightness works when the main display is an external monitor, and the keyboard light works on more Macs.
+When Claude Code wants to run a command or edit a file, the request drops into the notch with the full command, file or diff. Click **Allow** or **Deny** and keep working. You don't have to find the right terminal tab.
 
-Full list: [CHANGELOG.md](CHANGELOG.md).
+<!-- TODO: put a short screen recording here (a Claude Code request landing in the notch and being allowed), above or in place of the image below. -->
+<p align="center">
+  <img src="docs/images/permission-approval.png" alt="Two permission cards in the notch: a Bash command with Deny and Allow, and a risky recursive delete that needs Allow anyway" width="100%">
+</p>
+
+- Nothing is approved automatically. If Nubrix isn't running or you don't answer, Claude Code asks in its own dialog as before.
+- Risky requests such as `rm -rf`, `sudo` or force pushes need a second "Allow anyway" click.
+- Every session shows as Needs you, Working, Done or Idle, and a click brings you to it.
+
+To set it up, see [Install](#install) and [Claude Code setup](#claude-code-setup). More detail: [Approve permission requests from the notch](#approve-permission-requests-from-the-notch).
 
 ## Install
 
@@ -157,10 +163,6 @@ When Claude Code asks to run a command or edit a file, the request appears in th
 - Nothing is approved automatically. If Nubrix is not running, the screen is locked or no answer arrives in time, Claude Code asks in its own dialog as before.
 - The hook trusts only a reply that the running Nubrix signs with an HMAC over a fresh nonce.
 - Claude's own questions and plan approvals stay in Claude.
-
-<p align="center">
-  <img src="docs/images/permission-approval.png" alt="Two permission cards in the notch: a Bash command with Deny and Allow, and a risky recursive delete that needs Allow anyway" width="100%">
-</p>
 
 Rules, risk flags and wait times: [docs/nubrix/CLAUDE-CODE.md](docs/nubrix/CLAUDE-CODE.md#approving-permissions-from-the-notch).
 
@@ -432,6 +434,8 @@ Everything else, including Vitrin, music, HUDs and notifications from other apps
 | [Changelog](CHANGELOG.md) | What changed in each release |
 
 ## Building and contributing
+
+Contributions are welcome: bug reports, fixes, support for more terminals and editors, docs. For anything bigger than a bug fix, open an issue first so we can talk it through. [CONTRIBUTING.md](CONTRIBUTING.md) has the full workflow.
 
 ```sh
 xcodebuild -project Nubrix.xcodeproj -scheme Nubrix -configuration Debug \
