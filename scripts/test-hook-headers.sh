@@ -57,8 +57,11 @@ capture() {
     env_args+=(WARP_FOCUS_URL="$1")
   fi
   printf '%s' "$payload" | env -i "${env_args[@]}" /bin/bash "$hook" >/dev/null 2>&1 || true
+  finish_capture "$out"
+}
 
-  local waited=0
+finish_capture() {
+  local out="$1" waited=0
   while kill -0 "$listener_pid" 2>/dev/null && (( waited < 40 )); do
     sleep 0.05
     waited=$((waited + 1))
@@ -67,6 +70,27 @@ capture() {
   wait "$listener_pid" 2>/dev/null || true
   listener_pid=""
   captured_request="$(cat "$out")"
+}
+
+# Runs the hook under /usr/bin/time, a parent that is not a shell, either directly
+# or through `sh -c`. The hook must report the time process as the agent pid.
+expected_pid=""
+capture_pid() {
+  local mode="$1" out="$work/request.txt"
+  start_listener "$out" || { echo "could not start a listener" >&2; exit 2; }
+  printf '%s %s %s\n' "$listener_port" "$token" "$$" > "$work/endpoint"
+  printf '%s' "$payload" > "$work/payload"
+
+  local env_args=(HOME="$work/home" NUBRIX_DEV=1 NUBRIX_ENDPOINT_FILE="$work/endpoint" HOOK="$hook")
+  if [[ "$mode" == direct ]]; then
+    env -i "${env_args[@]}" /usr/bin/time /bin/bash "$hook" < "$work/payload" >/dev/null 2>&1 &
+  else
+    # shellcheck disable=SC2016
+    env -i "${env_args[@]}" /usr/bin/time /bin/sh -c '/bin/bash "$HOOK"; :' < "$work/payload" >/dev/null 2>&1 &
+  fi
+  expected_pid=$!
+  wait "$expected_pid" || true
+  finish_capture "$out"
 }
 
 pass=0
@@ -134,6 +158,23 @@ run_absent "leading space" " warp://session/$hex"
 run_absent "trailing space" "warp://session/$hex "
 run_absent "other host" "warp://other/$hex"
 run_absent "over 64 chars" "warp://session/${hex}${hex}"
+
+check_pid() {
+  local name="$1"
+  if grep -qx "X-Nubrix-PID: $expected_pid"$'\r' <<< "$captured_request" \
+    || grep -qx "X-Nubrix-PID: $expected_pid" <<< "$captured_request"; then
+    echo "PASS  $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL  $name (expected X-Nubrix-PID: $expected_pid, got: $(grep -i '^X-Nubrix-PID:' <<< "$captured_request" | tr -d '\r'))"
+    fail=$((fail + 1))
+  fi
+}
+
+capture_pid direct
+check_pid "pid of the parent process"
+capture_pid shell
+check_pid "pid skips a shell between hook and parent"
 
 echo
 echo "---- hook header summary ----"

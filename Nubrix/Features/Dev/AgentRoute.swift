@@ -91,6 +91,7 @@ enum AgentRoute {
             event.source = AgentSourceInfo(headers: request.headers)
             event.branch = branch(request)
             event.remote = remote(request)
+            event.processID = processID(request)
             return Outcome(status: "204 No Content", action: .hook(event))
         case statusPath:
             guard var update = AgentStatusUpdate(json: request.body) else {
@@ -138,6 +139,14 @@ enum AgentRoute {
 
     private static func remote(_ request: HTTPRequest) -> String? {
         GitHubRemote.normalized(request.headers["x-nubrix-remote"])
+    }
+
+    private static func processID(_ request: HTTPRequest) -> pid_t? {
+        guard let raw = request.headers["x-nubrix-pid"], (1...10).contains(raw.utf8.count),
+              raw.utf8.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }),
+              let value = pid_t(raw), value > 1
+        else { return nil }
+        return value
     }
 
     static func constantTimeEquals(_ lhs: String, _ rhs: String) -> Bool {

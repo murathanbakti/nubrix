@@ -2,6 +2,12 @@
 
 All notable changes to Nubrix. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.1] - 2026-12-08
+
+### Fixed
+
+- A Claude Code session that was closed in the middle of a turn (a closed terminal window, a session deleted or stopped in the desktop app, the app quitting) stayed in the Claude tab as Working, and the notch kept its spinner and count, for up to 12 hours. The hook now also sends the Claude Code process id, and Nubrix drops a session within about a minute after that process exits. Reinstall the hooks with `scripts/install-hooks.sh` to get this.
+
 ## [0.6.0] - 2026-11-25
 
 ### Added
@@ -238,6 +244,7 @@ The first public release. Ad-hoc signed and not notarized, so macOS asks you to 
 - The app runs in the macOS sandbox. The event server listens on loopback only with a random token, and the hooks verify Nubrix with an HMAC challenge.
 - The auto-updater from the upstream project was removed.
 
+[0.6.1]: https://github.com/murathanbakti/nubrix/releases/tag/v0.6.1
 [0.6.0]: https://github.com/murathanbakti/nubrix/releases/tag/v0.6.0
 [0.5.5]: https://github.com/murathanbakti/nubrix/releases/tag/v0.5.5
 [0.5.4]: https://github.com/murathanbakti/nubrix/releases/tag/v0.5.4

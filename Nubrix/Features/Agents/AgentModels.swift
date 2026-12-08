@@ -243,6 +243,7 @@ struct AgentSession: Identifiable, Equatable {
     var sessionTokens = 0
     var estimatedCostUSD: Double?
     var lastUsageMessageID: String?
+    var process: AgentProcess?
 
     var contextWindow: Int? {
         if let contextWindowSize, contextWindowSize > 0 { return contextWindowSize }
@@ -327,6 +328,7 @@ struct AgentHookEvent {
     var source = AgentSourceInfo()
     var branch: String?
     var remote: String?
+    var processID: pid_t?
     let usage: AgentUsageSample?
 
     init?(json: Data) {

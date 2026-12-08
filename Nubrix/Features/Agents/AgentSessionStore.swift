@@ -54,6 +54,7 @@ final class AgentSessionStore: ObservableObject {
     private var sweepTask: Task<Void, Never>?
     private let retention: TimeInterval = 12 * 60 * 60
 
+    private let processProbe: AgentProcessProbe
     private let ledgerURL: URL
     private let ledgerQueue = DispatchQueue(label: "nubrix.claude-usage-ledger", qos: .utility)
     private var ledgerSaveTask: Task<Void, Never>?
@@ -68,8 +69,9 @@ final class AgentSessionStore: ObservableObject {
         self.init(ledgerURL: ClaudeUsageLedgerFile.defaultURL)
     }
 
-    init(ledgerURL: URL) {
+    init(ledgerURL: URL, processProbe: AgentProcessProbe = .system) {
         self.ledgerURL = ledgerURL
+        self.processProbe = processProbe
         let empty = ClaudeUsageLedger()
         ledger = empty
         today = empty.today(now: Date())
@@ -180,9 +182,7 @@ final class AgentSessionStore: ObservableObject {
         if event.name == "Stop" { ClaudePlanUsageStore.shared.noteStop() }
         if event.name == "SessionStart" || event.name == "UserPromptSubmit" { ClaudePlanUsageStore.shared.noteActivity() }
         if event.name == "SessionEnd" {
-            sessions.removeAll { $0.id == event.sessionID }
-            NubrixInbox.shared.sessionEnded(id: event.sessionID)
-            if banner?.sessionID == event.sessionID { dismissBanner() }
+            endSession(event.sessionID)
             return
         }
 
@@ -204,6 +204,7 @@ final class AgentSessionStore: ObservableObject {
         session.source.merge(event.source)
         if let branch = event.branch, !branch.isEmpty { session.branch = branch }
         if let remote = event.remote { session.remote = remote }
+        if let pid = event.processID { session.process = processProbe.track(pid, current: session.process) }
         session.state = next
         session.updatedAt = now
         if let detail = event.detail, !detail.isEmpty { session.detail = detail }
@@ -371,6 +372,19 @@ final class AgentSessionStore: ObservableObject {
         sessions.removeAll { $0.id == id }
     }
 
+    private func endSession(_ id: String) {
+        sessions.removeAll { $0.id == id }
+        NubrixInbox.shared.sessionEnded(id: id)
+        if banner?.sessionID == id { dismissBanner() }
+    }
+
+    /// Ends sessions whose Claude Code process has exited without a SessionEnd hook
+    /// (closed window, killed or deleted session, app quit).
+    func pruneExitedProcesses() {
+        let exited = sessions.filter { $0.process.map(processProbe.hasExited) ?? false }.map(\.id)
+        exited.forEach(endSession)
+    }
+
     func dismissBanner() {
         bannerTask?.cancel()
         withAnimation(.smooth) { banner = nil }
@@ -396,6 +410,7 @@ final class AgentSessionStore: ObservableObject {
         if sessions.contains(where: { $0.updatedAt < cutoff }) {
             sessions.removeAll { $0.updatedAt < cutoff }
         }
+        pruneExitedProcesses()
         let live = Set(sessions.map(\.id))
         statusSeen = statusSeen.filter { live.contains($0.key) }
         var pruned = ledger
