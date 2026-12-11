@@ -23,13 +23,22 @@ extension InboxSource {
     }
 
     var isEnabled: Bool {
+        let on: Bool
         switch self {
-        case .claude: return Defaults[.claudeEnabled] && Defaults[.inboxClaudeEnabled]
-        case .notchctl: return Defaults[.devEnabled] && Defaults[.inboxNotchctlEnabled]
-        case .github: return Defaults[.githubEnabled] && Defaults[.inboxGithubEnabled]
-        case .system: return Defaults[.systemNotificationsEnabled]
-        case .nubrix: return true
+        case .claude: on = Defaults[.claudeEnabled] && Defaults[.inboxClaudeEnabled]
+        case .notchctl: on = Defaults[.devEnabled] && Defaults[.inboxNotchctlEnabled]
+        case .github: on = Defaults[.githubEnabled] && Defaults[.inboxGithubEnabled]
+        case .system: on = Defaults[.systemNotificationsEnabled]
+        case .nubrix: on = true
         }
+        let visible = NotchTabLayout.computeVisible(order: Defaults[.notchTabOrder], hidden: Defaults[.notchHiddenTabs]).map(\.view)
+        return on && isReachable(visibleTabs: visible)
+    }
+
+    /// Items are read by opening the source's tab, so a source whose tab is hidden would count
+    /// forever in the closed notch. Nubrix's own notices (updates, hooks) are always kept.
+    func isReachable(visibleTabs: [NotchViews]) -> Bool {
+        self == .nubrix || visibleTabs.contains(targetTab)
     }
 
     static func sources(for tab: NotchViews) -> [InboxSource] {
@@ -55,6 +64,7 @@ final class NubrixInbox: ObservableObject {
         sourceCancellable = Defaults.publisher(
             keys: .claudeEnabled, .devEnabled, .githubEnabled, .systemNotificationsEnabled,
             .inboxClaudeEnabled, .inboxNotchctlEnabled, .inboxGithubEnabled,
+            .notchTabOrder, .notchHiddenTabs, .dockBadgesEnabled,
             options: []
         )
         .receive(on: DispatchQueue.main)

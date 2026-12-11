@@ -2,11 +2,12 @@
 
 All notable changes to Nubrix. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.6.1] - 2026-12-08
+## [0.6.1] - 2026-12-11
 
 ### Fixed
 
 - A Claude Code session that was closed in the middle of a turn (a closed terminal window, a session deleted or stopped in the desktop app, the app quitting) stayed in the Claude tab as Working, and the notch kept its spinner and count, for up to 12 hours. The hook now also sends the Claude Code process id, and Nubrix drops a session within about a minute after that process exits. Reinstall the hooks with `scripts/install-hooks.sh` to get this.
+- The closed notch could keep showing a red icon and a count that never went away. Unread GitHub and notchctl items belong to the Dev tab and are marked read when you open it, so with the Dev tab hidden they could never be read. A source whose tab is hidden no longer adds items, and hiding a tab clears its unread items. Nubrix's own notices, such as updates, are always kept.
 
 ## [0.6.0] - 2026-11-25
 

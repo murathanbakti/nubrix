@@ -106,7 +106,7 @@ struct InboxSettings: View {
             } header: {
                 Text("Sources")
             } footer: {
-                SettingsFooter("Done, failed and needs-you events from Claude Code, notchctl and GitHub. Turning a source off clears its unread items.")
+                SettingsFooter("Done, failed and needs-you events from Claude Code, notchctl and GitHub. Turning a source off, or hiding its tab in the notch, clears its unread items.")
             }
 
             SystemNotificationSettingsSection()
