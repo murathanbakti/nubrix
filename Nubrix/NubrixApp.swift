@@ -279,7 +279,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// The window is only as tall as the open notch needs: the normal height, and taller while the
-    /// Controls tab is open. When the notch is closed or on another tab the window is exactly the size
+    /// Controls tab is open or Home lists other media sources. Otherwise the window is exactly the size
     /// it always was, so the extra transparent area never sits over apps below. Growing happens right
     /// away (before the notch animates down), shrinking after the close animation has finished.
     ///

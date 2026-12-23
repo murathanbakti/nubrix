@@ -15,12 +15,18 @@ let batterySneakSize: CGSize = .init(width: 160, height: 1)
 let shadowPadding: CGFloat = 20
 let openNotchSize: CGSize = .init(width: 640, height: 190)
 let windowSize: CGSize = .init(width: openNotchSize.width, height: openNotchSize.height + shadowPadding)
-/// Open height of the notch on the Controls tab. Every other tab uses `openNotchSize.height`.
+/// Open height of the notch on the Controls tab. Home adds the rows of other media sources; every other tab uses `openNotchSize.height`.
 let controlsNotchHeight: CGFloat = 270
 
 /// Open size of the notch for a tab.
-func openNotchSize(for view: NotchViews) -> CGSize {
-    CGSize(width: openNotchSize.width, height: view == .controls ? controlsNotchHeight : openNotchSize.height)
+@MainActor func openNotchSize(for view: NotchViews) -> CGSize {
+    let height: CGFloat
+    switch view {
+    case .controls: height = controlsNotchHeight
+    case .home: height = openNotchSize.height + MediaSourcesMonitor.shared.listHeight
+    default: height = openNotchSize.height
+    }
+    return CGSize(width: openNotchSize.width, height: height)
 }
 
 /// Window height that fits an open notch of `notchHeight`, with the shadow padding.
@@ -29,7 +35,13 @@ func notchWindowHeight(forOpenNotchHeight notchHeight: CGFloat) -> CGFloat {
 }
 
 /// Tallest window any tab needs. The content view is laid out for this; the window itself only grows while it is needed.
-let maxWindowSize: CGSize = .init(width: windowSize.width, height: notchWindowHeight(forOpenNotchHeight: controlsNotchHeight))
+let maxWindowSize: CGSize = .init(
+    width: windowSize.width,
+    height: notchWindowHeight(forOpenNotchHeight: max(
+        controlsNotchHeight,
+        openNotchSize.height + MediaSourcesMonitor.listHeight(rows: MediaSourcesMonitor.maxRows)
+    ))
+)
 
 let cornerRadiusInsets: (opened: (top: CGFloat, bottom: CGFloat), closed: (top: CGFloat, bottom: CGFloat)) = (opened: (top: 19, bottom: 24), closed: (top: 6, bottom: 14))
 

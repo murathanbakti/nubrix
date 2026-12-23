@@ -403,7 +403,10 @@ struct NotchHomeView: View {
     private var homeRow: some View {
         HStack(alignment: .top, spacing: 12) {
             if mediaEnabled {
-                MusicPlayerView(albumArtNamespace: albumArtNamespace)
+                VStack(spacing: 0) {
+                    MusicPlayerView(albumArtNamespace: albumArtNamespace)
+                    OtherMediaSourcesView()
+                }
             }
 
             if meeting.isCountdownActive {

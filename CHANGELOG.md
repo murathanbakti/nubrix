@@ -2,6 +2,16 @@
 
 All notable changes to Nubrix. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Other media sources under the music player in the Home tab. When more than one app has media, for example music in one app and a video in Chrome, the player still shows what macOS is playing and up to three other apps get a thin row below it, playing ones first. Click a row to switch to that app. Apple Music, Spotify and Kaset rows also get their own previous, play or pause and next buttons. Other apps, such as browsers, get no buttons, because macOS only sends media commands to the app that is currently Now Playing. It works with the Any app (Now Playing) source and can be turned off in Settings, Media, Show other media sources.
+
+### Security
+
+- New Apple Events temporary exception for Kaset (`com.sertacozercan.Kaset`), so the buttons on its row can send play, pause, next and previous. macOS asks for Automation access the first time.
+
 ## [0.7.1] - 2026-12-21
 
 ### Fixed

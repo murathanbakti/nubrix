@@ -24,6 +24,7 @@ struct MediaSettings: View {
 
             Group {
                 sourceSection
+                otherSourcesSection
                 playbackSection
                 controlsSection
             }
@@ -71,6 +72,16 @@ struct MediaSettings: View {
 
     private static func pickerTitle(for controller: MediaControllerType) -> String {
         controller == .nowPlaying ? "Any app (Now Playing)" : controller.rawValue
+    }
+
+    private var otherSourcesSection: some View {
+        Section {
+            Defaults.Toggle(key: .showOtherMediaSources) {
+                Text("Show other media sources")
+            }
+        } footer: {
+            SettingsFooter("Lists other apps playing media under the player. Works with the Any app (Now Playing) source.")
+        }
     }
 
     private var playbackSection: some View {

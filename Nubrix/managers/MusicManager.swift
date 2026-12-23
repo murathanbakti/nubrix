@@ -163,6 +163,7 @@ class MusicManager: ObservableObject {
         teardownRuntime()
         stopActiveController()
         activeController = nil
+        MediaSourcesMonitor.shared.setNowPlayingActive(false)
         resetPlaybackState()
     }
 
@@ -216,6 +217,7 @@ class MusicManager: ObservableObject {
         teardownRuntime()
         stopActiveController()
         activeController = nil
+        MediaSourcesMonitor.shared.shutdown()
     }
 
     private func stopActiveController() {
@@ -270,7 +272,9 @@ class MusicManager: ObservableObject {
             nowPlayingDeprecated: isNowPlayingDeprecated,
             spotifyInstalled: Self.isSpotifyInstalled
         )
-        guard let controller = createController(for: controllerType) else { return }
+        let controller = createController(for: controllerType)
+        MediaSourcesMonitor.shared.setNowPlayingActive(controller != nil && controllerType == .nowPlaying)
+        guard let controller else { return }
         setActiveController(controller)
     }
 
