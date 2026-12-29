@@ -294,6 +294,24 @@ final class XPCHelperClient: NSObject {
         }
     }
 
+    // MARK: - Antigravity plan usage
+
+    nonisolated func fetchAntigravityPlanUsage() async -> ClaudePlanFetchResult {
+        do {
+            let service = await MainActor.run {
+                ensureRemoteService()
+            }
+            let data: Data = try await service.withContinuation { service, continuation in
+                service.fetchAntigravityPlanUsage { data in
+                    continuation.resume(returning: data)
+                }
+            }
+            return ClaudePlanFetchResult.decode(data)
+        } catch {
+            return .failure(.failed)
+        }
+    }
+
     // MARK: - T3 Code
 
     nonisolated func fetchT3Server() async -> T3Server.Lookup {

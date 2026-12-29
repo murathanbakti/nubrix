@@ -160,6 +160,7 @@ struct AgentSessionsView: View {
     @ObservedObject var agents = AgentSessionStore.shared
     @ObservedObject var permissions = AgentPermissionStore.shared
     @ObservedObject var plan = ClaudePlanUsageStore.shared
+    @ObservedObject var antigravityPlan = AntigravityPlanUsageStore.shared
     @Default(.t3Enabled) private var t3Enabled
 
     @State private var showsInfo = false
@@ -170,6 +171,7 @@ struct AgentSessionsView: View {
             AgentUsageHeader(
                 today: agents.today.current(now: now),
                 summary: agents.usageSummary(now: now),
+                antigravitySummary: antigravityPlan.summary(now: now),
                 now: now,
                 title: t3Enabled ? "Agents" : "Claude Code",
                 clearVisible: !showsInfo && agents.sessions.contains(where: { [.done, .failed, .idle].contains($0.state) }),
@@ -198,7 +200,10 @@ struct AgentSessionsView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.top, 4)
-        .onAppear { plan.notchOpened() }
+        .onAppear {
+            plan.notchOpened()
+            antigravityPlan.notchOpened()
+        }
     }
 
     private var emptyState: some View {

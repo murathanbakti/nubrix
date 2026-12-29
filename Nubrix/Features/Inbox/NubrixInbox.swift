@@ -116,18 +116,20 @@ final class NubrixInbox: ObservableObject {
         update { $0.recordContextWarning(id: id, title: project, message: "Context \(Int(percent.rounded()))% — consider /compact") }
     }
 
-    func planUsage(_ alert: ClaudePlanAlert) {
-        guard InboxSource.claude.isEnabled else { return }
+    func planUsage(_ alert: ClaudePlanAlert, provider: String = "Claude") {
+        let allowed = provider == "Claude" ? InboxSource.claude.isEnabled : Defaults[.antigravityUsageEnabled]
+        guard allowed else { return }
         let locale = Locale.current
         let name = alert.isSession ? ClaudeUsageText.session(locale) : ClaudeUsageText.week(locale)
         let percent = ClaudeUsageText.percent(alert.percent)
         let reset = ClaudeUsageText.resets(alert.resetsAt, now: Date(), locale: locale)
         let tr = ClaudeUsageText.isTurkish(locale)
         let message = tr ? "\(name) limitinin \(percent) kısmı kullanıldı · \(reset)" : "\(name) limit \(percent) used · \(reset)"
+        let keyPrefix = provider == "Claude" ? "plan" : "plan-\(provider.lowercased())"
         update {
-            $0.recordPlanUsage(key: "plan|\(alert.kind)|\(alert.threshold)|\(Int(alert.resetsAt.timeIntervalSince1970))",
+            $0.recordPlanUsage(key: "\(keyPrefix)|\(alert.kind)|\(alert.threshold)|\(Int(alert.resetsAt.timeIntervalSince1970))",
                                severity: alert.threshold >= 95 ? .failed : .notice,
-                               title: "Claude", message: message)
+                               title: provider, message: message)
         }
     }
 

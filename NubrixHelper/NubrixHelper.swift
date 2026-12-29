@@ -180,6 +180,12 @@ class NubrixHelper: NSObject, NubrixHelperProtocol {
         }
     }
 
+    @objc func fetchAntigravityPlanUsage(with reply: @escaping (Data) -> Void) {
+        DispatchQueue.global(qos: .utility).async {
+            reply(AntigravityPlanUsageProbe.fetch().encoded())
+        }
+    }
+
     @objc func fetchT3Server(with reply: @escaping (Data) -> Void) {
         DispatchQueue.global(qos: .utility).async {
             reply(T3Probe.server().encoded())

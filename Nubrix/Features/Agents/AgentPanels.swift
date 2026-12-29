@@ -208,6 +208,7 @@ struct AgentUsageHeader: View {
     @Environment(\.nubrixPalette) private var palette
     let today: AgentDailyUsage?
     let summary: ClaudeUsageSummary?
+    var antigravitySummary: ClaudeUsageSummary? = nil
     var now = Date()
     var title = "Claude Code"
     var clearVisible = false
@@ -217,6 +218,8 @@ struct AgentUsageHeader: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
+        let hasClaude = summary?.hasOfficial == true
+        let hasGemini = antigravitySummary?.hasOfficial == true
         HStack(spacing: 10) {
             Text(Self.todayText(today, title: title))
                 .font(.system(size: 11, weight: .medium).monospacedDigit())
@@ -225,21 +228,44 @@ struct AgentUsageHeader: View {
                 .layoutPriority(-1)
                 .help("Tokens are input, output and cache writes counted from Claude Code transcripts since midnight; cache reads are not counted. Cost is an estimate from list prices.")
             Spacer(minLength: 8)
-            if let summary, summary.hasOfficial {
-                HStack(spacing: 10) {
+            if let summary, hasClaude {
+                HStack(spacing: 8) {
+                    if hasGemini {
+                        Image(systemName: "sparkle")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(AgentSessionState.working.tint)
+                    }
                     if summary.fiveHour.source == .official, let percent = summary.fiveHour.percent {
                         meter(ClaudeUsageText.fiveHourTitle(summary.fiveHour, locale: locale), percent: percent,
-                              reset: summary.fiveHour.resetsAt, didReset: summary.fiveHour.didReset)
+                              reset: hasGemini ? nil : summary.fiveHour.resetsAt, didReset: summary.fiveHour.didReset)
                     }
                     if summary.sevenDay.source == .official, let percent = summary.sevenDay.percent {
                         meter(ClaudeUsageText.sevenDayTitle(summary.sevenDay, locale: locale), percent: percent,
-                              reset: summary.sevenDay.resetsAt, didReset: summary.sevenDay.didReset)
+                              reset: hasGemini ? nil : summary.sevenDay.resetsAt, didReset: summary.sevenDay.didReset)
                     }
-                    if let scoped = summary.primaryScoped, scoped.percent > 0 {
+                    if !hasGemini, let scoped = summary.primaryScoped, scoped.percent > 0 {
                         meter(scoped.name, percent: scoped.percent, reset: nil, didReset: scoped.didReset, showsBar: false)
                     }
                 }
                 .help(ClaudeUsageText.tooltip(summary, now: now, locale: locale))
+            }
+            if let antigravitySummary, hasGemini {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(AntigravityUsageCardContent.tint)
+                    if antigravitySummary.fiveHour.source == .official, let percent = antigravitySummary.fiveHour.percent {
+                        meter(ClaudeUsageText.session(locale), percent: percent,
+                              reset: hasClaude ? nil : antigravitySummary.fiveHour.resetsAt,
+                              didReset: antigravitySummary.fiveHour.didReset)
+                    }
+                    if antigravitySummary.sevenDay.source == .official, let percent = antigravitySummary.sevenDay.percent {
+                        meter(ClaudeUsageText.week(locale), percent: percent,
+                              reset: hasClaude ? nil : antigravitySummary.sevenDay.resetsAt,
+                              didReset: antigravitySummary.sevenDay.didReset)
+                    }
+                }
+                .help(AntigravityUsageText.tooltip(antigravitySummary, now: now, locale: locale))
             }
             if clearVisible {
                 Button("Clear finished", action: onClear)

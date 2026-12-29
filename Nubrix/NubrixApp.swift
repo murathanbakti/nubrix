@@ -355,6 +355,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         ClaudePlanUsageStore.shared.start()
+        AntigravityPlanUsageStore.shared.start()
         T3ThreadStore.shared.start()
         SystemNotificationStore.shared.start()
         DockBadgeStore.shared.start()

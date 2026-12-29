@@ -25,6 +25,7 @@ final class VitrinPanel: NSPanel {
 final class VitrinPanelModel: ObservableObject {
     @Published var query = ""
     @Published var searchActive = false
+    @Published private(set) var focusRequestID = 0
     @Published var selectedID: Int64?
     @Published var previewing = false
     @Published private(set) var results: [ClipItem] = [] {
@@ -83,6 +84,11 @@ final class VitrinPanelModel: ObservableObject {
         previewing = false
         results = store.items
         validateSelection()
+    }
+
+    func focusSearch() {
+        searchActive = true
+        focusRequestID &+= 1
     }
 
     var selectedItem: ClipItem? {
@@ -216,7 +222,10 @@ final class VitrinPanelModel: ObservableObject {
             move(dx: 0, dy: event.keyCode == 125 ? 1 : -1)
             return true
         case 123, 124:
-            if searching { return false }
+            if searching {
+                if !query.isEmpty { return false }
+                blurSearch()
+            }
             move(dx: event.keyCode == 124 ? 1 : -1, dy: 0)
             return true
         case 51, 117:
@@ -232,6 +241,10 @@ final class VitrinPanelModel: ObservableObject {
                 togglePin(item)
                 return true
             }
+            if chars.lowercased() == "f" {
+                focusSearch()
+                return true
+            }
             return false
         }
         if searching { return false }
@@ -242,11 +255,11 @@ final class VitrinPanelModel: ObservableObject {
             return true
         }
         if chars == "/" {
-            searchActive = true
+            focusSearch()
             return true
         }
         query += event.characters ?? chars
-        searchActive = true
+        focusSearch()
         return true
     }
 }
@@ -293,6 +306,12 @@ struct VitrinPanelView: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(palette.foreground.opacity(0.08), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .onAppear {
+            if model.searchActive { searchFocus = true }
+        }
+        .onChange(of: model.focusRequestID) { _, _ in
+            searchFocus = true
+        }
         .onChange(of: model.searchActive) { _, active in
             searchFocus = active
         }
@@ -333,7 +352,7 @@ struct VitrinPanelView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(palette.secondary)
-            TextField("Search  (/ to focus)", text: $model.query)
+            TextField("Search", text: $model.query)
                 .textFieldStyle(.plain)
                 .font(.system(size: 14))
                 .foregroundStyle(palette.foreground)
@@ -566,13 +585,31 @@ final class VitrinPanelController {
         }
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
-        panel.makeFirstResponder(nil)
+        model.focusSearch()
+        DispatchQueue.main.async { [weak self, weak panel] in
+            guard let self, let panel, panel.isVisible, panel.isKeyWindow else { return }
+            self.model.focusSearch()
+            if !self.model.isSearchFocused(), let field = Self.findSearchField(in: panel.contentView) {
+                panel.makeFirstResponder(field)
+            }
+        }
     }
 
     func close() {
         guard let panel, panel.isVisible else { return }
+        panel.makeFirstResponder(nil)
+        model.searchActive = false
         panel.orderOut(nil)
         ClipStore.shared.dropSearchIndex()
+    }
+
+    private static func findSearchField(in view: NSView?) -> NSTextField? {
+        guard let view else { return nil }
+        if let field = view as? NSTextField, field.isEditable, field.isEnabled { return field }
+        for subview in view.subviews {
+            if let found = findSearchField(in: subview) { return found }
+        }
+        return nil
     }
 
     private func makePanel() -> VitrinPanel {

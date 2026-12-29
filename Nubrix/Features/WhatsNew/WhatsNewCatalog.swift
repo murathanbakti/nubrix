@@ -83,6 +83,21 @@ enum WhatsNewCatalog {
             footer: "T3 Code stays off until you turn it on, and Nubrix only reads your threads. 1× keeps the notch's current timing.",
             actionTab: .t3Code,
             actionTitle: "Open T3 Code Settings"),
+        "0.8.0": WhatsNewNotes(
+            title: "What's new in Nubrix 0.8.0",
+            items: [
+                WhatsNewItem(
+                    symbol: "wand.and.stars",
+                    title: "Gemini Antigravity usage",
+                    body: "See your 5-hour and weekly Gemini quota on the Home tab and Agents header via agy usage --json, with threshold alerts and a new Antigravity tab in Settings."),
+                WhatsNewItem(
+                    symbol: "magnifyingglass",
+                    title: "Spotlight-style Vitrin search",
+                    body: "Opening the Vitrin panel now focuses the search bar right away so you can start typing immediately, press Return to copy or Escape to close."),
+            ],
+            footer: "Run agy login once in a terminal to show live Gemini quota. If agy isn't installed, the Gemini card stays hidden.",
+            actionTab: .antigravity,
+            actionTitle: "Open Antigravity Settings"),
     ]
 
     static func notes(for version: String) -> WhatsNewNotes? { notes[version] }

@@ -2,6 +2,16 @@
 
 All notable changes to Nubrix. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-29
+
+### Added
+
+- Gemini Antigravity plan usage in the notch. Nubrix reads your official 5-hour and weekly Gemini quota via `agy usage --json` (costing no tokens) and shows a Gemini usage card on the Home tab alongside Claude, meters in the Agents tab header, threshold alerts at 80% and 95%, and a new Settings, Antigravity tab with status, Refresh and `agy login` setup.
+
+### Changed
+
+- Vitrin panel now focuses the search bar automatically when opened, like Spotlight, so you can type immediately and press Return to copy or Escape to close. Pressing `⌘F` refocuses search at any time.
+
 ## [0.7.1] - 2026-12-21
 
 ### Fixed

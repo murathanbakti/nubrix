@@ -21,6 +21,7 @@ import Foundation
     func currentScreenBrightness(with reply: @escaping (NSNumber?) -> Void)
     func setScreenBrightness(_ value: Float, with reply: @escaping (Bool) -> Void)
     func fetchClaudePlanUsage(with reply: @escaping (Data) -> Void)
+    func fetchAntigravityPlanUsage(with reply: @escaping (Data) -> Void)
     func fetchSystemNotifications(after cursor: Int64, allowedApps: [String], with reply: @escaping (Data) -> Void)
     func fetchSystemNotificationApps(with reply: @escaping (Data) -> Void)
     // T3 Code runtime files and read-only token (the sandboxed app cannot read ~/.t3 or run its CLI)

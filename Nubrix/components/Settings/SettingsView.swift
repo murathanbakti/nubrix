@@ -73,6 +73,7 @@ private struct SettingsDetail: View {
         case .theme: ThemeSettings()
         case .permissions: PermissionsSettings()
         case .claudeCode: ClaudeCodeSettings()
+        case .antigravity: AntigravitySettings()
         case .t3Code: T3CodeSettings()
         case .github: GitHubSettings()
         case .dev: DevSettings()

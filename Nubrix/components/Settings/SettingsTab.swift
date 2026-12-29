@@ -35,6 +35,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case shelf
     case huds
     case claudeCode
+    case antigravity
     case t3Code
     case github
     case dev
@@ -52,6 +53,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .theme: return "Theme"
         case .permissions: return "Permissions"
         case .claudeCode: return "Claude Code"
+        case .antigravity: return "Antigravity"
         case .t3Code: return "T3 Code"
         case .github: return "GitHub"
         case .dev: return "Dev"
@@ -77,6 +79,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .theme: return "paintpalette"
         case .permissions: return "lock.shield"
         case .claudeCode: return "sparkle"
+        case .antigravity: return "wand.and.stars"
         case .t3Code: return "bubble.left.and.text.bubble.right"
         case .github: return "arrow.triangle.branch"
         case .dev: return "terminal.fill"
@@ -98,7 +101,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     var group: SettingsTabGroup {
         switch self {
         case .general, .appearance, .theme, .permissions: return .main
-        case .claudeCode, .t3Code, .github, .dev: return .developer
+        case .claudeCode, .antigravity, .t3Code, .github, .dev: return .developer
         case .tabs, .notifications, .everyday, .vitrin, .media, .calendar, .shelf, .huds: return .notch
         case .mouse, .shortcuts, .advanced, .about: return .app
         }

@@ -6,14 +6,14 @@ final class SettingsTabTests: XCTestCase {
         XCTAssertEqual(SettingsTab.allCases, [
             .general, .appearance, .theme, .permissions,
             .tabs, .notifications, .everyday, .vitrin, .media, .calendar, .shelf, .huds,
-            .claudeCode, .t3Code, .github, .dev,
+            .claudeCode, .antigravity, .t3Code, .github, .dev,
             .mouse, .shortcuts, .advanced, .about
         ])
     }
 
     func testGroupsHoldTheirTabsInOrder() {
         XCTAssertEqual(SettingsTabGroup.main.tabs, [.general, .appearance, .theme, .permissions])
-        XCTAssertEqual(SettingsTabGroup.developer.tabs, [.claudeCode, .t3Code, .github, .dev])
+        XCTAssertEqual(SettingsTabGroup.developer.tabs, [.claudeCode, .antigravity, .t3Code, .github, .dev])
         XCTAssertEqual(SettingsTabGroup.notch.tabs, [.tabs, .notifications, .everyday, .vitrin, .media, .calendar, .shelf, .huds])
         XCTAssertEqual(SettingsTabGroup.app.tabs, [.mouse, .shortcuts, .advanced, .about])
     }

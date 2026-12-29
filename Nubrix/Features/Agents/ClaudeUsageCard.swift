@@ -259,6 +259,7 @@ struct ClaudeUsageCard: View {
     @ObservedObject var agents = AgentSessionStore.shared
     @ObservedObject var plan = ClaudePlanUsageStore.shared
     let isActive: Bool
+    var width: CGFloat = 140
     let onOpen: () -> Void
 
     var body: some View {
@@ -274,7 +275,7 @@ struct ClaudeUsageCard: View {
     @ViewBuilder
     private func content(now: Date) -> some View {
         if let summary = agents.usageSummary(now: now) {
-            ClaudeUsageCardContent(summary: summary, now: now, note: plan.statusText, onOpen: onOpen)
+            ClaudeUsageCardContent(summary: summary, now: now, width: width, note: plan.statusText, onOpen: onOpen)
         }
     }
 }

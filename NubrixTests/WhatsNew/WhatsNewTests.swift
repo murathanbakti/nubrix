@@ -72,6 +72,19 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertEqual(WhatsNewCatalog.latestNotes(upTo: "0.7.0", after: nil)?.actionTab, .mouse)
     }
 
+    func testCatalogHasAntigravityAndVitrinEntryForEightOh() throws {
+        let notes = try XCTUnwrap(WhatsNewCatalog.notes(for: "0.8.0"))
+        XCTAssertEqual(notes.title, "What's new in Nubrix 0.8.0")
+        XCTAssertEqual(notes.items.count, 2)
+        XCTAssertEqual(notes.actionTab, .antigravity)
+        XCTAssertEqual(notes.actionTitle, "Open Antigravity Settings")
+    }
+
+    func testUpdatingToEightOhShowsAntigravityNotes() {
+        XCTAssertEqual(WhatsNewCatalog.latestNotes(upTo: "0.8.0", after: "0.7.1")?.actionTab, .antigravity)
+        XCTAssertNil(WhatsNewCatalog.latestNotes(upTo: "0.8.0", after: "0.8.0"))
+    }
+
     func testFiveFiveStillGetsTheThemeNotes() {
         XCTAssertEqual(WhatsNewCatalog.latestNotes(upTo: "0.5.5", after: "0.4.0")?.actionTab, .theme)
     }

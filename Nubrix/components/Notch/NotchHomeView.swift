@@ -372,7 +372,10 @@ struct NotchHomeView: View {
     @ObservedObject var meeting = MeetingWatcher.shared
     @ObservedObject var agents = AgentSessionStore.shared
     @ObservedObject var plan = ClaudePlanUsageStore.shared
+    @ObservedObject var antigravityPlan = AntigravityPlanUsageStore.shared
     @Default(.homeShowClaudeUsage) private var showClaudeUsage
+    @Default(.homeShowAntigravityUsage) private var showAntigravityUsage
+    @Default(.antigravityUsageEnabled) private var antigravityEnabled
     @Default(.mediaControlEnabled) private var mediaEnabled
     @Default(.claudeEnabled) private var claudeEnabled
     let albumArtNamespace: Namespace.ID
@@ -383,14 +386,30 @@ struct NotchHomeView: View {
         }
         // simplified: use a straightforward opacity transition
         .transition(.opacity)
-        .onAppear { if vm.notchState == .open { plan.notchOpened() } }
+        .onAppear {
+            if vm.notchState == .open {
+                plan.notchOpened()
+                antigravityPlan.notchOpened()
+            }
+        }
         .onChange(of: vm.notchState) { _, state in
-            if state == .open { plan.notchOpened() }
+            if state == .open {
+                plan.notchOpened()
+                antigravityPlan.notchOpened()
+            }
         }
     }
 
     private var showsClaudeCard: Bool {
         claudeEnabled && showClaudeUsage && !meeting.isCountdownActive && agents.usageSummary(now: Date()) != nil
+    }
+
+    private var showsAntigravityCard: Bool {
+        antigravityEnabled && showAntigravityUsage && !meeting.isCountdownActive && antigravityPlan.showsHomeCard
+    }
+
+    private var usageCardWidth: CGFloat {
+        (showsClaudeCard && showsAntigravityCard && mediaEnabled) ? 130 : 140
     }
 
     private var mainContent: some View {
@@ -401,7 +420,10 @@ struct NotchHomeView: View {
     }
 
     private var homeRow: some View {
-        HStack(alignment: .top, spacing: 12) {
+        let showClaude = showsClaudeCard
+        let showAntigravity = showsAntigravityCard
+        let cardWidth = usageCardWidth
+        return HStack(alignment: .top, spacing: showClaude && showAntigravity && mediaEnabled ? 8 : 12) {
             if mediaEnabled {
                 MusicPlayerView(albumArtNamespace: albumArtNamespace)
             }
@@ -411,9 +433,20 @@ struct NotchHomeView: View {
                     .transition(.opacity)
             }
 
-            if showsClaudeCard {
-                ClaudeUsageCard(isActive: vm.notchState == .open) {
+            if showClaude {
+                ClaudeUsageCard(isActive: vm.notchState == .open, width: cardWidth) {
                     coordinator.currentView = .agents
+                }
+                .transition(.opacity)
+            }
+
+            if showAntigravity {
+                AntigravityUsageCard(isActive: vm.notchState == .open, width: cardWidth) {
+                    if antigravityPlan.snapshot != nil, NotchTabLayout.shared.isVisible(.agents) {
+                        coordinator.currentView = .agents
+                    } else {
+                        SettingsNavigation.shared.open(.antigravity)
+                    }
                 }
                 .transition(.opacity)
             }

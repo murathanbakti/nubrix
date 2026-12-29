@@ -11,5 +11,10 @@ extension Defaults.Keys {
     static let claudePlanUsageCache = Key<Data?>("claudePlanUsageCache", default: nil)
     static let claudeLastActivity = Key<Date?>("claudeLastActivity", default: nil)
     static let claudePlanAlertKeys = Key<[String]>("claudePlanAlertKeys", default: [])
+    static let antigravityUsageEnabled = Key<Bool>("antigravityUsageEnabled", default: true)
+    static let homeShowAntigravityUsage = Key<Bool>("homeShowAntigravityUsage", default: true)
+    static let antigravityPlanUsageCache = Key<Data?>("antigravityPlanUsageCache", default: nil)
+    static let antigravityLastActivity = Key<Date?>("antigravityLastActivity", default: nil)
+    static let antigravityPlanAlertKeys = Key<[String]>("antigravityPlanAlertKeys", default: [])
     static let inboxNotchctlEnabled = Key<Bool>("inboxNotchctlEnabled", default: true)
 }

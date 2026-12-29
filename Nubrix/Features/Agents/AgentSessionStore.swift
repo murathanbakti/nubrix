@@ -350,10 +350,12 @@ final class AgentSessionStore: ObservableObject {
         return value
     }
 
-    func showPlanUsageBanner(_ alert: ClaudePlanAlert) {
-        guard Defaults[.claudeEnabled] else { return }
+    func showPlanUsageBanner(_ alert: ClaudePlanAlert, provider: String = "Claude") {
+        let enabled = provider == "Claude" ? Defaults[.claudeEnabled] : Defaults[.antigravityUsageEnabled]
+        guard enabled else { return }
         let name = alert.isSession ? ClaudeUsageText.session(Locale.current) : ClaudeUsageText.week(Locale.current)
-        show(AgentBanner(sessionID: "plan-usage", project: "Claude",
+        let sessionID = provider == "Claude" ? "plan-usage" : "plan-usage-\(provider.lowercased())"
+        show(AgentBanner(sessionID: sessionID, project: provider,
                          state: alert.threshold >= 95 ? .failed : .needsAttention,
                          note: "\(name) \(ClaudeUsageText.percent(alert.percent))"))
     }
@@ -403,6 +405,11 @@ final class AgentSessionStore: ObservableObject {
             if banner?.sessionID == id { dismissBanner() }
         }
         for session in visible where previous[session.id] != session.state {
+            if case .t3(let ref) = session.origin,
+               ref.provider.localizedCaseInsensitiveContains("antigravity")
+                || ref.provider.localizedCaseInsensitiveContains("gemini") {
+                AntigravityPlanUsageStore.shared.noteActivity()
+            }
             // The first snapshot only reports threads that already need you, so launching or
             // enabling T3 doesn't flood the inbox with old results or raise banners.
             if firstSnapshot {
@@ -437,7 +444,14 @@ final class AgentSessionStore: ObservableObject {
     }
 
     private func show(_ next: AgentBanner) {
-        let enabled = Self.isT3(next.sessionID) ? Defaults[.t3Enabled] : Defaults[.claudeEnabled]
+        let enabled: Bool
+        if Self.isT3(next.sessionID) {
+            enabled = Defaults[.t3Enabled]
+        } else if next.sessionID.hasPrefix("plan-usage-gemini") {
+            enabled = Defaults[.antigravityUsageEnabled]
+        } else {
+            enabled = Defaults[.claudeEnabled]
+        }
         guard enabled, AgentPermissionStore.shared.current == nil else { return }
         DevNotificationStore.shared.dismissBanner()
         ScreenshotBannerStore.shared.dismissBanner()
