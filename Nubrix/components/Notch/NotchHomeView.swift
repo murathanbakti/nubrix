@@ -408,10 +408,6 @@ struct NotchHomeView: View {
         antigravityEnabled && showAntigravityUsage && !meeting.isCountdownActive && antigravityPlan.showsHomeCard
     }
 
-    private var usageCardWidth: CGFloat {
-        (showsClaudeCard && showsAntigravityCard && mediaEnabled) ? 130 : 140
-    }
-
     private var mainContent: some View {
         ZStack(alignment: .top) {
             homeRow
@@ -422,8 +418,8 @@ struct NotchHomeView: View {
     private var homeRow: some View {
         let showClaude = showsClaudeCard
         let showAntigravity = showsAntigravityCard
-        let cardWidth = usageCardWidth
-        return HStack(alignment: .top, spacing: showClaude && showAntigravity && mediaEnabled ? 8 : 12) {
+        let stacked = showClaude && showAntigravity
+        return HStack(alignment: .top, spacing: 12) {
             if mediaEnabled {
                 MusicPlayerView(albumArtNamespace: albumArtNamespace)
             }
@@ -433,25 +429,37 @@ struct NotchHomeView: View {
                     .transition(.opacity)
             }
 
-            if showClaude {
-                ClaudeUsageCard(isActive: vm.notchState == .open, width: cardWidth) {
+            if stacked {
+                VStack(spacing: 6) {
+                    ClaudeUsageCard(isActive: vm.notchState == .open, width: 158, compact: true) {
+                        coordinator.currentView = .agents
+                    }
+                    AntigravityUsageCard(isActive: vm.notchState == .open, width: 158, compact: true) {
+                        openAntigravityDestination()
+                    }
+                }
+                .transition(.opacity)
+            } else if showClaude {
+                ClaudeUsageCard(isActive: vm.notchState == .open) {
                     coordinator.currentView = .agents
                 }
                 .transition(.opacity)
-            }
-
-            if showAntigravity {
-                AntigravityUsageCard(isActive: vm.notchState == .open, width: cardWidth) {
-                    if antigravityPlan.snapshot != nil, NotchTabLayout.shared.isVisible(.agents) {
-                        coordinator.currentView = .agents
-                    } else {
-                        SettingsNavigation.shared.open(.antigravity)
-                    }
+            } else if showAntigravity {
+                AntigravityUsageCard(isActive: vm.notchState == .open) {
+                    openAntigravityDestination()
                 }
                 .transition(.opacity)
             }
         }
         .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .top)), removal: .opacity))
+    }
+
+    private func openAntigravityDestination() {
+        if antigravityPlan.snapshot != nil, NotchTabLayout.shared.isVisible(.agents) {
+            coordinator.currentView = .agents
+        } else {
+            SettingsNavigation.shared.open(.antigravity)
+        }
     }
 }
 

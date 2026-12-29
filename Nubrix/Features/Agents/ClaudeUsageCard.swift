@@ -5,6 +5,7 @@ struct ClaudeUsageCardContent: View {
     let summary: ClaudeUsageSummary
     let now: Date
     var width: CGFloat = 140
+    var compact = false
     var showsCost = true
     var note: String?
     let onOpen: () -> Void
@@ -12,18 +13,24 @@ struct ClaudeUsageCardContent: View {
 
     static let timestampAfter: TimeInterval = 10 * 60
     private static let sectionSpacing: CGFloat = 5
-    private static let weeklyMatchTolerance: TimeInterval = 120
 
     var body: some View {
+        let radius: CGFloat = compact ? 10 : 12
         Button(action: onOpen) {
-            variants
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .frame(width: width, alignment: .topLeading)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(palette.foreground.opacity(0.06)))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(palette.foreground.opacity(0.08), lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            Group {
+                if compact {
+                    compactContent
+                } else {
+                    variants
+                }
+            }
+            .padding(.horizontal, compact ? 8 : 10)
+            .padding(.vertical, compact ? 5 : 7)
+            .frame(width: width, alignment: .topLeading)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(palette.foreground.opacity(0.06)))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(palette.foreground.opacity(0.08), lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(ClaudeUsageText.tooltip(summary, now: now, locale: locale))
@@ -31,13 +38,89 @@ struct ClaudeUsageCardContent: View {
         .accessibilityLabel(ClaudeUsageText.tooltip(summary, now: now, locale: locale))
     }
 
+    private var compactContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            compactHeader
+            HStack(alignment: .top, spacing: 8) {
+                compactColumn(title: fiveHourTitle, row: summary.fiveHour)
+                compactColumn(title: sevenDayTitle, row: summary.sevenDay)
+            }
+        }
+    }
+
+    private var compactHeader: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sparkle")
+                .font(.system(size: 9.5, weight: .semibold))
+                .foregroundStyle(AgentSessionState.working.tint)
+            Text("Claude")
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(palette.foreground)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+            if let fetched = summary.planFetchedAt, now.timeIntervalSince(fetched) > Self.timestampAfter {
+                let stale = summary.isPlanStale(now: now)
+                Text(ClaudeUsageText.clock24(fetched))
+                    .font(.system(size: 8.5).monospacedDigit())
+                    .foregroundStyle(stale ? Color.orange.opacity(0.8) : palette.foreground.opacity(0.5))
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
+        .frame(height: 12)
+    }
+
+    @ViewBuilder
+    private func compactColumn(title: String, row: ClaudeUsageRow) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(title)
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(palette.foreground.opacity(0.62))
+                    .lineLimit(1)
+                Spacer(minLength: 2)
+                if row.source == .official, let percent = row.percent {
+                    Text(ClaudeUsageText.percent(percent, locale: locale))
+                        .font(.system(size: 10.5, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(palette.foreground)
+                        .lineLimit(1)
+                        .fixedSize()
+                } else {
+                    Text(AgentUsageFormat.tokens(row.totals.tokens))
+                        .font(.system(size: 10, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(palette.foreground)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+            if row.source == .official, let percent = row.percent {
+                ClaudeUsageBar(fraction: min(1, percent / 100), tint: Self.tint(percent))
+                if let short = compactReset(row) {
+                    Text(short)
+                        .font(.system(size: 8.5).monospacedDigit())
+                        .foregroundStyle(palette.foreground.opacity(0.52))
+                        .lineLimit(1)
+                }
+            } else {
+                ClaudeUsageBar(fraction: row.relative ?? 0, tint: palette.foreground.opacity(0.5))
+                Text(estimateCaption(row))
+                    .font(.system(size: 8.5))
+                    .foregroundStyle(palette.foreground.opacity(0.52))
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func compactReset(_ row: ClaudeUsageRow) -> String? {
+        if row.didReset { return ClaudeUsageText.isTurkish(locale) ? "Sıfırlandı" : "Reset" }
+        return ClaudeUsageText.shortReset(row.resetsAt, didReset: false, now: now, locale: locale)
+    }
+
     @ViewBuilder
     private var variants: some View {
         if summary.hasOfficial {
             ViewThatFits(in: .vertical) {
-                stack { header; fiveHourRow; sevenDayRow; scopedRow(compact: false) }
-                stack { header; fiveHourRow; sevenDayRow; scopedRow(compact: true) }
-                stack { fiveHourRow; sevenDayRow; scopedRow(compact: false) }
                 stack { header; fiveHourRow; sevenDayRow }
                 stack { fiveHourRow; sevenDayRow }
             }
@@ -104,39 +187,6 @@ struct ClaudeUsageCardContent: View {
         } else {
             estimateRow(summary.sevenDay, title: sevenDayTitle, visual: .bar)
         }
-    }
-
-    @ViewBuilder
-    private func scopedRow(compact: Bool) -> some View {
-        if let scoped = summary.primaryScoped {
-            if compact {
-                HStack(spacing: 5) {
-                    Text(scoped.name)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(palette.foreground.opacity(0.62))
-                        .lineLimit(1)
-                        .fixedSize()
-                    ClaudeUsageBar(fraction: min(1, scoped.percent / 100), tint: Self.tint(scoped.percent))
-                    Text(ClaudeUsageText.percent(scoped.percent, locale: locale))
-                        .font(.system(size: 11, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(palette.foreground)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .frame(height: 13)
-            } else {
-                meterRow(title: scoped.name, percent: scoped.percent, caption: scopedCaption(scoped))
-            }
-        }
-    }
-
-    private func scopedCaption(_ scoped: ClaudeUsageScoped) -> String? {
-        let weekly = summary.sevenDay
-        if scoped.didReset == weekly.didReset {
-            if scoped.didReset { return nil }
-            if let a = scoped.resetsAt, let b = weekly.resetsAt, abs(a.timeIntervalSince(b)) <= Self.weeklyMatchTolerance { return nil }
-        }
-        return ClaudeUsageText.resetCaption(scoped.resetsAt, didReset: scoped.didReset, now: now, locale: locale)
     }
 
     private func officialRow(title: String, row: ClaudeUsageRow) -> some View {
@@ -260,6 +310,7 @@ struct ClaudeUsageCard: View {
     @ObservedObject var plan = ClaudePlanUsageStore.shared
     let isActive: Bool
     var width: CGFloat = 140
+    var compact = false
     let onOpen: () -> Void
 
     var body: some View {
@@ -275,7 +326,7 @@ struct ClaudeUsageCard: View {
     @ViewBuilder
     private func content(now: Date) -> some View {
         if let summary = agents.usageSummary(now: now) {
-            ClaudeUsageCardContent(summary: summary, now: now, width: width, note: plan.statusText, onOpen: onOpen)
+            ClaudeUsageCardContent(summary: summary, now: now, width: width, compact: compact, note: plan.statusText, onOpen: onOpen)
         }
     }
 }

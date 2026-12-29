@@ -243,9 +243,6 @@ struct AgentUsageHeader: View {
                         meter(ClaudeUsageText.sevenDayTitle(summary.sevenDay, locale: locale), percent: percent,
                               reset: hasGemini ? nil : summary.sevenDay.resetsAt, didReset: summary.sevenDay.didReset)
                     }
-                    if !hasGemini, let scoped = summary.primaryScoped, scoped.percent > 0 {
-                        meter(scoped.name, percent: scoped.percent, reset: nil, didReset: scoped.didReset, showsBar: false)
-                    }
                 }
                 .help(ClaudeUsageText.tooltip(summary, now: now, locale: locale))
             }
